@@ -343,6 +343,9 @@ pub fn is_software_renderer(gl_renderer: &str) -> Option<bool> {
 
 static RENDERER: Mutex<Option<RendererInfo>> = Mutex::new(None);
 
+/// The texture side egui may use with the CPU renderer, and the upper bound with OpenGL.
+const CPU_MAX_TEXTURE_SIDE: usize = 16384;
+
 fn set_renderer_info(info: RendererInfo) {
     log::info!("{}", info.summary());
     *RENDERER.lock().unwrap_or_else(PoisonError::into_inner) = Some(info);
@@ -726,7 +729,14 @@ impl Runner<'_> {
         };
         let window = Rc::new(window);
         let size = window.inner_size();
-        let state = egui_winit::State::new(self.ctx.clone(), ViewportId::ROOT, event_loop, Some(1.0), None, Some(16384));
+        // The CPU renderer takes any size up to 16384; with OpenGL the driver sets the limit
+        // (8192 on some hardware drivers), and egui_glow panics on a texture above it.
+        #[cfg(feature = "glow")]
+        let max_texture_side = gl.as_ref().map_or(CPU_MAX_TEXTURE_SIDE, |gl| gl.max_texture_side().min(CPU_MAX_TEXTURE_SIDE));
+        #[cfg(not(feature = "glow"))]
+        let max_texture_side = CPU_MAX_TEXTURE_SIDE;
+        log::info!("max texture side {max_texture_side}");
+        let state = egui_winit::State::new(self.ctx.clone(), ViewportId::ROOT, event_loop, Some(1.0), None, Some(max_texture_side));
         let mut info = ViewportInfo::default();
         egui_winit::update_viewport_info(&mut info, &self.ctx, &window, true);
         CURRENT_WINDOW.with(|w| *w.borrow_mut() = Some(WindowHandle(Rc::downgrade(&window))));

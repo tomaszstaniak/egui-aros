@@ -101,6 +101,12 @@ pub fn open(event_loop: &ActiveEventLoop, attributes: WindowAttributes) -> (Opti
 }
 
 impl Gl {
+    /// The largest texture side the GL driver accepts (GL_MAX_TEXTURE_SIZE). egui must keep its
+    /// textures, the font atlas among them, within it: egui_glow panics on a larger one.
+    pub fn max_texture_side(&self) -> usize {
+        self.painter.max_texture_side()
+    }
+
     pub fn paint(
         &mut self,
         size: [u32; 2],
