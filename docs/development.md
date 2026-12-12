@@ -1,5 +1,10 @@
 # Development
 
+`scripts/ea.py` builds and tests the library and its example probes for AROS
+x86_64 ABIv11. Programs that use egui-aros (the Craft ports) build it for
+mainline x86_64, ABIv11 and the Raspberry Pi through the shared tools in
+[`tools/craft`](../tools/craft/README.md).
+
 ## What you need
 
 - An x86_64 AROS **ABIv11** cross toolchain (GCC 10.5 `x86_64-aros-gcc`, `-ar`)
@@ -10,9 +15,9 @@
   `libc-aros` (the build uses the commit named in `scripts/eaconfig.py`).
   `rustc --version` must match `rustc_version` there.
 
-  **Current limitation:** that rust-aros commit and the matching std toolchain
-  are not published yet, so this repository cannot yet be built from public
-  sources alone.
+  The pinned rust-aros commit, and the std toolchain made from it, are not yet
+  on the public rust-aros repository, so a build currently needs a rust-aros
+  checkout that contains that commit.
 - A deadwood2/AROS checkout at the commit in `scripts/eaconfig.py`: its
   `compiler/pthread` is rebuilt with the fix in `patches/aros-pthread`.
 - Python 3.11+, Git, `patch`.
@@ -31,7 +36,7 @@ scripts/ea.py build -p egui-aros-cpu-probe
 
 Each build writes `build/v11/out/<date>-<id>/` with the binaries and
 `manifest.json` (sources, patches, toolchain, the exact cargo command and the
-packages linked). A build is not a test: run the result on AROS.
+packages linked). Run the result on AROS to test it.
 
 `cargo` prints "patch ... was not used in the crate graph" for every patched
 crate: that comes from building the standard library, which sees the same
@@ -54,7 +59,7 @@ text conversions), with the patched crates in place.
 | `egui-aros-glow-probe` | the same scene on eframe's glow renderer through glutin's GLA backend |
 | `egui-aros-lifecycle-probe` | logs the task's signals around each winit/glutin step |
 
-Both probes take `EGUI_PROBE_SIZE=<w>x<h>`, `EGUI_PROBE_FRAMES=<n>` (repaint
+The CPU and glow probes take `EGUI_PROBE_SIZE=<w>x<h>`, `EGUI_PROBE_FRAMES=<n>` (repaint
 continuously and close after n frames) and `EGUI_PROBE_REPORT=<file>` (frame
 times and the task's signals at start and end); the CPU probe also takes
 `EGUI_PROBE_WAKER=1` (another thread requests repaints every millisecond, also
